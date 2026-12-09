@@ -48,7 +48,7 @@ En Android Studio, con el celu conectado por USB (depuración USB activada), toc
 
 Cada vez que se sube un cambio a `main`, GitHub publica `www/` como página web. Para activarlo una sola vez: en el repo, **Settings → Pages → Source: GitHub Actions**.
 
-Queda en `https://towersdeveloper.github.io/abuelos-cazafantasmas/`. Abrilo desde el navegador de cada celu para probar el multijugador sin instalar nada.
+Queda en `https://cartorstudios.github.io/abuelos-cazafantasmas/`. Abrilo desde el navegador de cada celu para probar el multijugador sin instalar nada.
 
 ## AAB y APK automáticos (sin Android Studio)
 

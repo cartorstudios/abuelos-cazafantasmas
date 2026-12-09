@@ -1,6 +1,6 @@
 # Prompt: Abuelos Cazafantasmas
 
-Copiá todo lo que está abajo de la línea y pegalo al principio de una conversación nueva con Claude. Si podés, adjuntá también `codigo/www/index.html` (el juego completo) y `assets/hoja-de-sprites.png` (cómo se ve). El repo es `towersdeveloper/abuelos-cazafantasmas` en GitHub.
+Copiá todo lo que está abajo de la línea y pegalo al principio de una conversación nueva con Claude. Si podés, adjuntá también `codigo/www/index.html` (el juego completo) y `assets/hoja-de-sprites.png` (cómo se ve). El repo es `cartorstudios/abuelos-cazafantasmas` en GitHub.
 
 ---
 
@@ -153,7 +153,7 @@ Menú (Crear partida / Unirse a partida / Cómo se juega) → Sala (código y el
 - **Actualizaciones:** al abrir la app (y al volver a ella) aparece un cartel si hay versión nueva, con "Actualizar", "Ahora no" y una casilla "Actualizar solo de ahora en adelante" (se guarda en el celu). En la app de Play usa las actualizaciones dentro de la app de Google Play (plugin `@capawesome/capacitor-app-update`): con la casilla marcada la baja en segundo plano y la instala al volver al menú, nunca en medio de una partida. Si el APK se instaló a mano, compara con la última versión de GitHub Releases y ofrece bajar el APK. En la web compara con `version.json` y recarga.
 - **GitHub Actions:**
   - *Compilar AAB y APK*: en cada push a `main`, compila el `.aab` (para Play Store) y el `.apk` firmados con la llave de subida (secretos `ANDROID_KEYSTORE_BASE64` y `ANDROID_KEYSTORE_PASSWORD`, alias `abuelos`) y los publica en Releases.
-  - *Publicar en GitHub Pages*: publica `www/` en `towersdeveloper.github.io/abuelos-cazafantasmas` para jugar desde el navegador.
+  - *Publicar en GitHub Pages*: publica `www/` en `cartorstudios.github.io/abuelos-cazafantasmas` para jugar desde el navegador.
 - Arquitectura:
   - Toda la partida vive en un objeto `G`.
   - `step(G, dt)` simula a 60 Hz con los inputs de cada jugador y deja eventos en `G.events`.
