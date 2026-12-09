@@ -60,6 +60,16 @@ Cada vez que se sube un cambio a `main`, GitHub compila y publica en **Releases*
 
 Para que salgan firmados hacen falta dos secretos en **Settings → Secrets and variables → Actions**: `ANDROID_KEYSTORE_BASE64` (la llave convertida a base64) y `ANDROID_KEYSTORE_PASSWORD`. Sin ellos, solo se compila un APK de prueba.
 
+## Actualizaciones dentro de la app
+
+Al abrir el juego, si hay una versión nueva sale un cartel con **Actualizar**, **Ahora no** y la casilla **Actualizar solo de ahora en adelante**.
+
+- **Instalada desde Play Store:** le pregunta a Google Play. Solo funciona con la app bajada de Play (sirve la prueba interna) y cuando la versión nueva ya está publicada en ese canal. Con la casilla marcada se baja sola y se instala al volver al menú.
+- **APK instalado a mano:** compara con la última versión de Releases y ofrece bajar el APK.
+- **Web:** compara con `version.json` (lo genera Pages) y recarga la página.
+
+Para que aparezca, subí la versión en `package.json` en cada actualización.
+
 ## Cambiar el juego
 
 1. Editá `www/index.html`.

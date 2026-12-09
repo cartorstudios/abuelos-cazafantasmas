@@ -84,6 +84,17 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .cols>div{display:flex;flex-direction:column;gap:8px;min-width:0}
 .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:100%;max-width:780px}
 .row .btn{flex:1 1 220px;width:auto}
+/* cartel de actualización */
+#upd{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));background:rgba(10,5,18,.72)}
+#upd .card{max-width:430px;gap:12px}
+#upd h2{font-family:var(--display);font-weight:400;font-size:32px;line-height:1;margin:0;color:var(--ink)}
+#upd p{margin:0;font-weight:800;font-size:15px;line-height:1.35}
+.chk{display:flex;gap:10px;align-items:center;font-weight:900;font-size:15px;cursor:pointer;padding:8px 10px;border-radius:10px;background:rgba(26,16,32,.07)}
+.chk input{appearance:none;-webkit-appearance:none;flex:none;width:26px;height:26px;margin:0;border-radius:6px;background:#fffdf4;box-shadow:inset 0 0 0 3px var(--ink);cursor:pointer;display:grid;place-content:center}
+.chk input:checked{background:var(--slime)}
+.chk input:checked::after{content:"";width:12px;height:7px;border-left:4px solid var(--ink);border-bottom:4px solid var(--ink);transform:translateY(-2px) rotate(-45deg)}
+.chk input:focus-visible{outline:3px solid var(--pumpkin);outline-offset:2px}
+#upd .row .btn{font-size:24px;flex:1 1 140px}
 #rot{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--night);text-align:center;padding:24px;font-weight:900;font-size:18px}
 #rot svg{width:90px;height:90px}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:flex}}
@@ -116,6 +127,19 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 </div>
 
 <div id="rot"><svg viewBox="0 0 90 90" aria-hidden="true"><rect x="28" y="10" width="34" height="62" rx="6" fill="none" stroke="#f3e6cf" stroke-width="5"/><path d="M14 64a34 34 0 0 0 30 18" fill="none" stroke="#93f56d" stroke-width="5"/><path d="M40 76l6 7-8 4" fill="none" stroke="#93f56d" stroke-width="5"/></svg>Girá el celu: se juega de costado.</div>
+
+<div id="upd" hidden role="dialog" aria-modal="true" aria-labelledby="updT">
+  <div class="card">
+    <span class="lbl" id="updV"></span>
+    <h2 id="updT">Hay una actualización</h2>
+    <p id="updP"></p>
+    <label class="chk" id="updAutoL"><input type="checkbox" id="updAuto">Actualizar solo de ahora en adelante, sin preguntar</label>
+    <div class="row">
+      <button class="btn" id="updGo">Actualizar</button>
+      <button class="btn alt" id="updNo">Ahora no</button>
+    </div>
+  </div>
+</div>
 
 <section class="ov" id="sMenu">
   <div class="split">
@@ -1328,6 +1352,7 @@ $('#bToMap').onclick=()=>{if(G)G.running=false;G=null;pending=null;beamSound(fal
 $('#bMenu').onclick=()=>{if(isClient())leaveRoom();else backToLobby()};
 $('#bX').onclick=()=>{if(isClient()){leaveRoom();return}if(NET.conns.size)toast('Cortaste la partida para todos.');backToLobby()};
 function goBack(){
+  if(!$('#upd').hidden){$('#updNo').click();return true}
   switch(SCREEN){
     case 'menu':return false;
     case 'join':netReset();show('#sMenu');return true;
@@ -1582,6 +1607,76 @@ function loop(t){
 }
 show('#sMenu');requestAnimationFrame(loop);
 
+/* ------------------------------------------------ actualizaciones
+   La versión la pone la compilación (sale de package.json) en lugar de __VERSION__.
+   - App de Play Store: le pregunta a Play si hay una versión nueva (actualizaciones dentro
+     de la app). Con "actualizar solo" la baja en segundo plano y la instala al volver al menú.
+   - APK instalado a mano: compara con la última versión publicada en GitHub y ofrece bajarla.
+   - Web: compara con version.json de la página y recarga. */
+const APP_VERSION='__VERSION__';
+const REPO='towersdeveloper/abuelos-cazafantasmas';
+const UPD_KEY='acf-actualizar-solo';
+const updAutoGet=()=>{try{return localStorage.getItem(UPD_KEY)==='1'}catch(e){return false}};
+const updAutoSet=v=>{try{localStorage.setItem(UPD_KEY,v?'1':'0')}catch(e){}};
+const verNum=v=>{const m=String(v||'').match(/(\d+)\.(\d+)\.(\d+)/);return m?(+m[1])*1e6+(+m[2])*1e3+(+m[3]):0};
+const codeToVer=c=>{c=+c;return c?`${Math.floor(c/10000)}.${Math.floor(c/100)%100}.${c%100}`:''};
+let updOffer=null,updDone=false,updReady=false;// updReady: Play ya bajó la nueva y falta instalarla
+function updShow(o){
+  updOffer=o;if(SCREEN!=='menu'||!$('#upd').hidden)return;// se muestra al volver al menú
+  $('#updV').textContent=o.ver?`Versión ${o.ver} · tenés la ${o.cur}`:'';
+  $('#updP').textContent=o.text;
+  $('#updAutoL').hidden=!o.auto;$('#updAuto').checked=updAutoGet();
+  $('#updGo').textContent=o.btn||'Actualizar';
+  $('#upd').hidden=false;$('#updGo').focus();
+}
+function updHide(){$('#upd').hidden=true;updOffer=null}
+$('#updAuto').onchange=e=>updAutoSet(e.target.checked);
+$('#updNo').onclick=()=>{updDone=true;updHide()};
+$('#updGo').onclick=()=>{const o=updOffer;updDone=true;updHide();if(o)o.go()};
+// al volver al menú: mostrar el cartel pendiente o instalar lo que Play ya bajó
+const _show=show;show=function(id){_show(id);if(id==='#sMenu'){if(updReady)updInstall();else if(updOffer&&!updDone)updShow(updOffer)}};
+let updInstall=()=>{};
+async function updCheck(){
+  if(updDone||APP_VERSION.startsWith('__'))return;
+  const C=window.Capacitor,nat=C&&C.isNativePlatform&&C.isNativePlatform();
+  if(nat)return updNative(C);
+  try{// web: si la página publicada es más nueva que esta, recargar sin caché
+    const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const v=(await r.json()).version;if(verNum(v)<=verNum(APP_VERSION))return;
+    // si ya recargamos pidiendo esta versión y sigue llegando la vieja (caché de la página), no insistir
+    if(new URLSearchParams(location.search).get('v')===v)return;
+    const go=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
+    if(updAutoGet()&&SCREEN==='menu')return go();
+    updShow({ver:v,cur:APP_VERSION,auto:true,text:'Salió una versión nueva del juego. Se recarga la página y listo.',go});
+  }catch(e){}
+}
+async function updNative(C){
+  const AU=(C.Plugins&&C.Plugins.AppUpdate)||C.registerPlugin('AppUpdate');
+  let info=null;try{info=await AU.getAppUpdateInfo()}catch(e){}
+  if(info&&info.updateAvailability!==undefined){// instalada desde Play Store
+    const cur=info.currentVersionName||APP_VERSION,ver=codeToVer(info.availableVersionCode);
+    if(info.installStatus===11){updReady=true;if(SCREEN==='menu')updInstall();return}
+    if(info.updateAvailability!==2)return;
+    updInstall=()=>{updReady=false;toast('Instalando la actualización...');setTimeout(()=>AU.completeFlexibleUpdate().catch(()=>{}),900)};
+    const store=()=>AU.openAppStore().catch(()=>{});
+    const now=()=>info.immediateUpdateAllowed?AU.performImmediateUpdate().catch(store):store();
+    if(updAutoGet()&&info.flexibleUpdateAllowed){// en segundo plano, sin preguntar
+      try{AU.addListener('onFlexibleUpdateStateChange',st=>{if(st.installStatus===11){updReady=true;if(SCREEN==='menu')updInstall()}})}catch(e){}
+      AU.startFlexibleUpdate().catch(()=>{});return}
+    updShow({ver,cur,auto:true,text:'Hay una versión nueva en Play Store. Se baja, se instala y el juego vuelve a abrir solo.',go:now});
+    return;
+  }
+  // instalada a mano (APK): mirar la última versión publicada en GitHub
+  try{
+    let cur=APP_VERSION;try{cur=(await C.Plugins.App.getInfo()).version||cur}catch(e){}
+    const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)return;
+    const j=await r.json(),ver=String(j.tag_name||'').replace(/^v/,'');if(verNum(ver)<=verNum(cur))return;
+    const apk=(j.assets||[]).find(a=>/\.apk$/i.test(a.name));const url=apk?apk.browser_download_url:j.html_url;
+    updShow({ver,cur,auto:false,btn:'Bajar la nueva',text:'Hay una versión nueva. Como esta copia no se instaló desde Play Store, se baja el APK y lo instalás vos.',go:()=>{location.href=url}});
+  }catch(e){}
+}
+setTimeout(updCheck,1200);
+
 /* ------------------------------------------------ integración Android (Capacitor) */
 (function(){
   const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return;
@@ -1592,7 +1687,7 @@ show('#sMenu');requestAnimationFrame(loop);
       if(!goBack())P.App.exitApp();
     });
     P.App.addListener('pause',()=>{beamSound(false);try{ac&&ac.suspend()}catch(e){}});
-    P.App.addListener('resume',()=>{try{ac&&ac.resume()}catch(e){}});
+    P.App.addListener('resume',()=>{try{ac&&ac.resume()}catch(e){}if(!updOffer&&!updReady)updCheck()});
   }
 })();
 </script>

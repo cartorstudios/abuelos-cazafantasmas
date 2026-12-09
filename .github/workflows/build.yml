@@ -38,6 +38,9 @@ jobs:
         id: v
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
+      - name: Poner la versión en el juego
+        run: sed -i "s/__VERSION__/${{ steps.v.outputs.version }}/" www/index.html
+
       - name: Instalar y sincronizar con Android
         run: |
           npm ci
